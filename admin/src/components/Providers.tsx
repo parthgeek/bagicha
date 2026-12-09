@@ -4,38 +4,62 @@ import { App, ConfigProvider } from 'antd';
 import enGB from 'antd/locale/en_GB';
 import { useStore } from '@/lib/store';
 
+const FONT = "var(--font-geist), 'Geist', system-ui, -apple-system, sans-serif";
+
 const theme = {
   token: {
     colorPrimary: '#0F6B43',
     colorSuccess: '#1F9D55',
-    colorWarning: '#F2A93B',
+    colorWarning: '#E8971E',
     colorError: '#E4572E',
     colorInfo: '#0F6B43',
     colorLink: '#0F6B43',
-    colorText: '#12201A',
-    colorTextSecondary: '#74827A',
-    colorTextTertiary: '#8f9a93',
-    colorBorder: '#DDE2D9',
-    colorBorderSecondary: '#EEF0EA',
-    colorBgLayout: '#F7F5EE',
-    colorFillAlter: '#FAFAF6',
-    borderRadius: 10,
-    borderRadiusLG: 14,
-    borderRadiusSM: 8,
-    fontFamily: "var(--font-jakarta), 'Plus Jakarta Sans', system-ui, sans-serif",
+    colorText: '#11201A',
+    colorTextSecondary: '#66736C',
+    colorTextTertiary: '#8D978F',
+    colorBorder: '#E2E4DC',
+    colorBorderSecondary: '#EDEEE8',
+    colorBgLayout: '#F4F2EA',
+    colorBgContainer: '#FFFFFF',
+    colorFillAlter: '#F8F7F2',
+    colorFillSecondary: '#F1F0EA',
+    borderRadius: 12,
+    borderRadiusLG: 18,
+    borderRadiusSM: 9,
+    borderRadiusXS: 6,
+    fontFamily: FONT,
+    fontFamilyCode: "var(--font-geist-mono), ui-monospace, monospace",
     fontSize: 13.5,
-    controlHeight: 36,
-    boxShadow: '0 10px 30px -12px rgba(10,58,40,0.22)',
-    boxShadowSecondary: '0 12px 34px -14px rgba(10,58,40,0.28)',
+    controlHeight: 38,
+    controlHeightLG: 46,
+    controlHeightSM: 30,
+    lineWidthFocus: 3,
+    controlOutline: 'rgba(15,107,67,0.14)',
+    boxShadow: '0 18px 48px -18px rgba(10,48,32,0.28), 0 2px 6px -2px rgba(10,48,32,0.08)',
+    boxShadowSecondary: '0 24px 60px -20px rgba(10,48,32,0.32), 0 4px 10px -4px rgba(10,48,32,0.1)',
+    motionDurationMid: '0.22s',
+    motionEaseInOut: 'cubic-bezier(0.22, 1, 0.36, 1)',
   },
   components: {
-    Button: { primaryShadow: 'none', defaultShadow: 'none', fontWeight: 600 },
-    Table: { headerBg: '#FAFAF6', headerColor: '#5b665f', rowHoverBg: '#F1F9F3', borderColor: '#EEF0EA', cellPaddingBlock: 11, headerSplitColor: 'transparent' },
-    Tabs: { itemSelectedColor: '#0F6B43', inkBarColor: '#0F6B43', titleFontSize: 14 },
-    Segmented: { itemSelectedBg: '#FFFFFF', trackBg: '#ECEAE1' },
-    Drawer: { footerPaddingBlock: 12 },
-    Switch: { colorPrimary: '#0F6B43' },
-    Tag: { defaultBg: '#F0F1ED' },
+    Button: { primaryShadow: '0 6px 16px -8px rgba(15,107,67,0.7)', defaultShadow: 'none', dangerShadow: 'none', fontWeight: 600, paddingInline: 16 },
+    Table: {
+      headerBg: 'transparent', headerColor: '#7A857E', headerSplitColor: 'transparent', rowHoverBg: '#F4FAF5',
+      borderColor: '#EFEFEA', cellPaddingBlock: 13, cellPaddingBlockMD: 12, cellPaddingBlockSM: 9, headerBorderRadius: 0,
+    },
+    Tabs: { itemSelectedColor: '#0A3A28', inkBarColor: '#0F6B43', titleFontSize: 14, itemColor: '#66736C', itemHoverColor: '#0A3A28', horizontalItemGutter: 26 },
+    Segmented: { itemSelectedBg: '#FFFFFF', trackBg: '#ECEBE3', trackPadding: 3, itemColor: '#5A665F', borderRadius: 11, borderRadiusSM: 9 },
+    Drawer: { footerPaddingBlock: 14 },
+    Modal: { borderRadiusLG: 22, titleFontSize: 18, contentPadding: '22px 26px' },
+    Switch: { colorPrimary: '#0F6B43', colorPrimaryHover: '#0A3A28' },
+    Tag: { defaultBg: '#F1F0EA' },
+    Select: { optionSelectedBg: '#E9F5EC', optionActiveBg: '#F4FAF5' },
+    Input: { activeShadow: '0 0 0 3px rgba(15,107,67,0.12)' },
+    Popover: { borderRadiusLG: 18 },
+    Dropdown: { borderRadiusLG: 14, paddingBlock: 8 },
+    Tooltip: { colorBgSpotlight: '#0A3A28', borderRadius: 9 },
+    Notification: { borderRadiusLG: 18 },
+    Progress: { defaultColor: '#0F6B43', remainingColor: '#EDEEE8' },
+    Tour: { borderRadius: 18 },
   },
 };
 
@@ -65,7 +89,7 @@ function SimLoop() {
 export default function Providers({ children }: { children: React.ReactNode }) {
   return (
     <ConfigProvider theme={theme} locale={enGB}>
-      <App notification={{ placement: 'bottomRight', bottom: 84, stack: { threshold: 2 } }}>
+      <App notification={{ placement: 'bottomRight', bottom: 88, stack: { threshold: 2 } }}>
         <SimLoop />
         {children}
       </App>

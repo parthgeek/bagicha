@@ -1,21 +1,26 @@
 'use client';
 import { useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
+import { motion } from 'motion/react';
 import { App, Button, Form, Input, Segmented } from 'antd';
-import { LockOutlined, MailOutlined, MobileOutlined } from '@ant-design/icons';
+import { ArrowRightOutlined, LockOutlined, MailOutlined, MobileOutlined } from '@ant-design/icons';
 import { useStore } from '@/lib/store';
 import { ROLE_HOME, ROLE_LABEL } from '@/lib/rbac';
 import { DEMO_USERS } from '@/mock/data';
-import { BrandMark } from '@/components/ui';
+import { Art, BrandMark } from '@/components/ui';
+import type { ArtName } from '@/lib/nav';
 import type { Role } from '@/lib/types';
 
 const ROLE_HINT: Record<Role, string> = {
   admin: 'Everything',
-  manager: 'Orders, dispatch, stock',
+  manager: 'Orders, riders, stock',
   picker: 'Packing station only',
   ops: 'Orders, customers, support',
-  finance: 'Payments, COD, reports',
+  finance: 'Payments, cash, reports',
 };
+const ROLE_ART: Record<Role, ArtName> = { admin: 'settings', manager: 'dashboard', picker: 'packing', ops: 'support', finance: 'payments' };
+const FLOAT: ArtName[] = ['orders', 'packing', 'dispatch', 'inventory', 'payments', 'reports'];
+const EASE = [0.22, 1, 0.36, 1] as const;
 
 export default function LoginPage() {
   const router = useRouter();
@@ -75,42 +80,54 @@ export default function LoginPage() {
 
   return (
     <div className="login">
-      <div className="login-art">
+      <motion.div className="login-art" initial={{ opacity: 0, scale: 0.985 }} animate={{ opacity: 1, scale: 1 }} transition={{ duration: 0.7, ease: EASE }}>
         <div className="brand" style={{ zIndex: 1 }}>
           <BrandMark size={44} />
           <div>
             <div className="brand-name" style={{ fontSize: 26 }}>Bagicha</div>
-            <div className="brand-sub">Store Ops</div>
+            <div className="brand-sub">Store Ops 2.0</div>
           </div>
         </div>
+        <div className="login-float" aria-hidden>
+          {FLOAT.map((a, i) => (
+            <motion.div key={a} initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: [0, -6, 0] }} transition={{ opacity: { delay: 0.2 + i * 0.08, duration: 0.6 }, y: { delay: 0.2 + i * 0.08, duration: 5 + i * 0.4, repeat: Infinity, ease: 'easeInOut' } }}>
+              <Art name={a} size={92} tile={false} />
+            </motion.div>
+          ))}
+        </div>
         <div style={{ marginTop: 'auto', zIndex: 1 }}>
-          <h1>From farm crate to doorstep in <em>14 minutes</em>.</h1>
-          <p className="mt16">Run the Baner dark store: live orders, the packing line, riders, fresh stock and the money, all in one place.</p>
+          <motion.h1 initial={{ opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.15, duration: 0.7, ease: EASE }}>
+            From farm crate to doorstep in <em>14 minutes</em>.
+          </motion.h1>
+          <p className="mt16">Live orders, the packing line, riders, fresh stock and the money. One calm screen for the whole Baner store.</p>
           <div className="login-stats">
             <div><b>14 min</b><span>delivery promise</span></div>
-            <div><b>&lt; 2 min</b><span>pick & pack target</span></div>
+            <div><b>&lt; 2 min</b><span>pick &amp; pack</span></div>
             <div><b>2–3 km</b><span>delivery zone</span></div>
           </div>
         </div>
-        <div className="login-thumbs" style={{ marginTop: 40 }}>
+        <div className="login-thumbs" style={{ marginTop: 36 }}>
           {['spinach', 'tomato', 'mango', 'milk', 'broccoli', 'eggs', 'coriander'].map((p) => (
             // eslint-disable-next-line @next/next/no-img-element
-            <img key={p} src={`/products/${p}.webp`} alt="" />
+            <img key={p} src={`/products/${p}.webp`} alt={p} />
           ))}
         </div>
-      </div>
+      </motion.div>
 
       <div className="login-form-wrap">
-        <div className="login-card">
-          <h2>Sign in to your store</h2>
-          <p className="muted" style={{ marginTop: 0 }}>Bagicha Farm Store · Baner, Pune</p>
+        <motion.div className="login-card" initial={{ opacity: 0, y: 14 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.1, duration: 0.6, ease: EASE }}>
+          <h2>Welcome back</h2>
+          <p className="muted" style={{ marginTop: 0, fontSize: 14 }}>Sign in to Bagicha Farm Store · Baner, Pune</p>
 
-          <div className="small sb mt20 mb8">Demo account</div>
+          <div className="small sb mt24 mb8">Choose a demo account</div>
           <div className="role-chips">
             {(Object.keys(ROLE_LABEL) as Role[]).map((r) => (
               <button key={r} type="button" className={`role-chip ${role === r ? 'on' : ''}`} onClick={() => pick(r)}>
-                <b>{ROLE_LABEL[r]}</b>
-                <span>{DEMO_USERS[r].name} · {ROLE_HINT[r]}</span>
+                <Art name={ROLE_ART[r]} size={34} />
+                <span style={{ minWidth: 0 }}>
+                  <b>{ROLE_LABEL[r]}</b>
+                  <span>{DEMO_USERS[r].name} · {ROLE_HINT[r]}</span>
+                </span>
               </button>
             ))}
           </div>
@@ -126,12 +143,12 @@ export default function LoginPage() {
           {mode === 'email' ? (
             <Form layout="vertical" className="mt16" onFinish={submitEmail} requiredMark={false}>
               <Form.Item label="Work email">
-                <Input size="large" prefix={<MailOutlined className="muted" />} value={email} onChange={(e) => setEmail(e.target.value)} />
+                <Input size="large" prefix={<MailOutlined className="muted" />} value={email} onChange={(e) => setEmail(e.target.value)} autoComplete="username" />
               </Form.Item>
               <Form.Item label="Password">
-                <Input.Password size="large" prefix={<LockOutlined className="muted" />} value={password} onChange={(e) => setPassword(e.target.value)} />
+                <Input.Password size="large" prefix={<LockOutlined className="muted" />} value={password} onChange={(e) => setPassword(e.target.value)} autoComplete="current-password" />
               </Form.Item>
-              <Button type="primary" size="large" block htmlType="submit" loading={loading}>Sign in</Button>
+              <Button type="primary" size="large" block htmlType="submit" loading={loading} icon={<ArrowRightOutlined />} iconPlacement="end">Sign in</Button>
             </Form>
           ) : (
             <Form layout="vertical" className="mt16" onFinish={submitOtp} requiredMark={false}>
@@ -146,8 +163,8 @@ export default function LoginPage() {
               <Button type="primary" size="large" block htmlType="submit" loading={loading}>{otpSent ? 'Verify & sign in' : 'Send OTP'}</Button>
             </Form>
           )}
-          <p className="muted xs mt16">Prototype: no real authentication. You land on the home screen for the selected role and can switch roles from the top bar.</p>
-        </div>
+          <p className="muted xs mt16">Prototype: no real authentication. You land on the home screen for the chosen role, and can switch roles later from the top bar.</p>
+        </motion.div>
       </div>
     </div>
   );

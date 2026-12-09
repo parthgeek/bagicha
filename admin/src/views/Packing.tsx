@@ -7,7 +7,7 @@ import { DEMO_PICKER_ID } from '@/mock/data';
 import { clock, inr } from '@/lib/format';
 import { chime } from '@/lib/sound';
 import type { Order } from '@/lib/types';
-import { Badge, Empty, PayBadge, Thumb, Timer, useNow, useRole, useSkuViews, useStock } from '@/components/ui';
+import { Badge, Empty, PageHeader, PayBadge, Thumb, Timer, useNow, useRole, useSkuViews, useStock } from '@/components/ui';
 import { PackModal } from '@/components/OrderDrawer';
 
 export default function Packing() {
@@ -63,14 +63,7 @@ export default function Packing() {
 
   return (
     <div>
-      {role !== 'picker' && (
-        <div className="page-h" style={{ marginBottom: 12 }}>
-          <div>
-            <h1>Packing station</h1>
-            <p>Tablet view used by pickers at the station. You are viewing it as {me.station} ({me.name}).</p>
-          </div>
-        </div>
-      )}
+      {role !== 'picker' && <PageHeader title="Packing station" sub={<>The tablet view pickers use. You’re seeing it as {me.station} ({me.name}).</>} />}
       <div className="pack">
         <div className="pack-queue">
           <div className="row-sb" style={{ padding: '2px 4px' }}>
@@ -114,7 +107,7 @@ export default function Packing() {
           )
         ) : (
           <div className="pick-panel" style={{ display: 'grid', placeItems: 'center' }}>
-            <Empty><InboxOutlined style={{ fontSize: 34 }} /><div className="mt8">Queue is clear. Nice work.</div></Empty>
+            <Empty art="sprout"><b style={{ fontSize: 16, color: 'var(--ink)' }}>Queue is clear</b><div className="mt4">New orders appear here by themselves.</div></Empty>
           </div>
         )}
       </div>

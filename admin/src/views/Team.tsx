@@ -29,7 +29,7 @@ export default function Team() {
 
   return (
     <div>
-      <PageHeader title="Team & roles" sub="People who can sign in to Store Ops, and what each role can see." actions={<Button type="primary" icon={<UserAddOutlined />} onClick={() => setOpen(true)}>Invite member</Button>} />
+      <PageHeader title="Team & roles" actions={<Button type="primary" icon={<UserAddOutlined />} onClick={() => setOpen(true)}>Invite member</Button>} />
       <div className="grid3 mb16" style={{ gridTemplateColumns: 'repeat(5, 1fr)' }}>
         {(Object.keys(ROLE_LABEL) as Role[]).map((r) => (
           <div key={r} className="kpi">

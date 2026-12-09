@@ -39,8 +39,7 @@ export default function Inventory() {
   return (
     <div>
       <PageHeader
-        title="Inventory"
-        sub="Stock per SKU at the Baner store. Produce is perishable, so every unit belongs to a dated farm batch and is picked first-expiry-first-out."
+        title="Stock"
         actions={can(role, 'editStock') && (
           <>
             <Button icon={<ToolOutlined />} onClick={() => setAdjust({ reason: 'DAMAGED' })}>Adjust stock</Button>

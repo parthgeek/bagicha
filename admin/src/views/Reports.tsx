@@ -15,7 +15,7 @@ import { inr, inrShort, shortDay } from '@/lib/format';
 import { downloadCsv } from '@/lib/csv';
 import type { CancelDay, DayFact, ItemDay, PickerDay, RefundDay, RiderDay, WasteDay } from '@/lib/types';
 import { Kpi, PageHeader, Panel, Thumb, useNow, useSkuViews } from '@/components/ui';
-import { AXIS, ChartTip, GRID, Legend, SERIES } from '@/components/charts';
+import { AXIS, ChartTip, GRID, Gradients, Legend, SERIES } from '@/components/charts';
 
 type Key = 'sales' | 'items' | 'delivery' | 'pickers' | 'riders' | 'waste' | 'cancels' | 'refunds';
 const REPORTS: { key: Key; title: string; icon: ReactNode; sub: string }[] = [
@@ -120,11 +120,12 @@ export default function Reports() {
     kpis = <><Kpi label="GMV" value={inrShort(gmv)} /><Kpi label="Orders" value={ord.toLocaleString('en-IN')} /><Kpi label="Avg order value" value={inr(gmv / Math.max(1, days.reduce((s, d) => s + d.delivered, 0)))} /><Kpi label="Avg orders / day" value={Math.round(ord / Math.max(1, days.length))} /></>;
     chart = (
       <BarChart data={rows} margin={{ top: 8, right: 8, left: 4, bottom: 0 }}>
+        <Gradients />
         <CartesianGrid {...GRID} />
         <XAxis dataKey="day" tickFormatter={shortDay} {...AXIS} />
         <YAxis tickFormatter={(v) => inrShort(v)} {...AXIS} width={64} />
-        <Tooltip cursor={{ fill: 'rgba(15,107,67,0.06)' }} content={<ChartTip fmt={(v) => inr(v)} />} labelFormatter={(l) => shortDay(String(l))} />
-        <Bar dataKey="gmv" name="GMV" fill={SERIES[0]} radius={[4, 4, 0, 0]} maxBarSize={36} />
+        <Tooltip cursor={{ fill: 'rgba(15,107,67,0.05)', radius: 8 }} content={<ChartTip fmt={(v) => inr(v)} />} labelFormatter={(l) => shortDay(String(l))} />
+        <Bar dataKey="gmv" name="GMV" fill="url(#g-green)" radius={[6, 6, 0, 0]} maxBarSize={36} />
       </BarChart>
     );
     columns = [
@@ -144,11 +145,12 @@ export default function Reports() {
     kpis = <><Kpi label="Units sold" value={rows.reduce((s, r) => s + (r.qty as number), 0).toLocaleString('en-IN')} /><Kpi label="Item revenue" value={inrShort(total)} /><Kpi label="Top SKU" value={<span style={{ fontSize: 18 }}>{views[rows[0]?.sku as string]?.name ?? '–'}</span>} /><Kpi label="SKUs sold" value={rows.length} /></>;
     chart = (
       <BarChart data={rows.slice(0, 10)} layout="vertical" margin={{ top: 4, right: 16, left: 8, bottom: 0 }}>
+        <Gradients />
         <CartesianGrid {...GRID} horizontal={false} vertical />
         <XAxis type="number" tickFormatter={(v) => inrShort(v)} {...AXIS} />
         <YAxis type="category" dataKey="name" width={190} {...AXIS} />
-        <Tooltip cursor={{ fill: 'rgba(15,107,67,0.06)' }} content={<ChartTip fmt={(v) => inr(v)} />} />
-        <Bar dataKey="revenue" name="Revenue" fill={SERIES[0]} radius={[0, 4, 4, 0]} maxBarSize={18} />
+        <Tooltip cursor={{ fill: 'rgba(15,107,67,0.05)', radius: 8 }} content={<ChartTip fmt={(v) => inr(v)} />} />
+        <Bar dataKey="revenue" name="Revenue" fill="url(#g-green)" radius={[0, 6, 6, 0]} maxBarSize={18} />
       </BarChart>
     );
     columns = [
@@ -173,7 +175,7 @@ export default function Reports() {
             <YAxis {...AXIS} domain={[0, 18]} unit="m" />
             <ReferenceLine y={14} stroke="#E4572E" strokeDasharray="4 4" label={{ value: '14-min promise', position: 'insideTopRight', fill: '#B83D1C', fontSize: 11 }} />
             <Tooltip content={<ChartTip fmt={(v) => `${v} min`} />} labelFormatter={(l) => shortDay(String(l))} />
-            <Line dataKey="avg_delivery_min" name="Avg delivery time" stroke={SERIES[0]} strokeWidth={2} dot={{ r: 4, fill: SERIES[0], stroke: '#fff', strokeWidth: 2 }} />
+            <Line dataKey="avg_delivery_min" name="Avg delivery time" stroke={SERIES[0]} strokeWidth={2.5} dot={{ r: 4, fill: SERIES[0], stroke: '#fff', strokeWidth: 2 }} />
           </LineChart>
         </ResponsiveContainer>
         <ResponsiveContainer>
@@ -183,7 +185,7 @@ export default function Reports() {
             <YAxis {...AXIS} domain={[60, 100]} unit="%" />
             <ReferenceLine y={90} stroke="#A9B4AD" strokeDasharray="4 4" label={{ value: '90% target', position: 'insideBottomRight', fill: '#74827A', fontSize: 11 }} />
             <Tooltip content={<ChartTip fmt={(v) => `${v}%`} />} labelFormatter={(l) => shortDay(String(l))} />
-            <Line dataKey="on_time_pct" name="On time" stroke={SERIES[2]} strokeWidth={2} dot={{ r: 4, fill: SERIES[2], stroke: '#fff', strokeWidth: 2 }} />
+            <Line dataKey="on_time_pct" name="On time" stroke={SERIES[2]} strokeWidth={2.5} dot={{ r: 4, fill: SERIES[2], stroke: '#fff', strokeWidth: 2 }} />
           </LineChart>
         </ResponsiveContainer>
       </div>
@@ -203,11 +205,12 @@ export default function Reports() {
     kpis = <><Kpi label="Orders picked" value={tot.toLocaleString('en-IN')} /><Kpi label="Avg pick time" value={Math.round(rows.reduce((s, r) => s + (r.avg_pick_sec as number) * (r.orders as number), 0) / Math.max(1, tot))} unit="sec" foot="Target under 120 s" /><Kpi label="Top picker" value={<span style={{ fontSize: 18 }}>{rows[0]?.picker as string}</span>} /><Kpi label="Pickers" value={rows.length} /></>;
     chart = (
       <BarChart data={rows} margin={{ top: 8, right: 8, left: -10, bottom: 0 }}>
+        <Gradients />
         <CartesianGrid {...GRID} />
         <XAxis dataKey="picker" {...AXIS} />
         <YAxis {...AXIS} />
-        <Tooltip cursor={{ fill: 'rgba(15,107,67,0.06)' }} content={<ChartTip />} />
-        <Bar dataKey="orders_per_hour" name="Orders per hour" fill={SERIES[0]} radius={[4, 4, 0, 0]} maxBarSize={48} />
+        <Tooltip cursor={{ fill: 'rgba(15,107,67,0.05)', radius: 8 }} content={<ChartTip />} />
+        <Bar dataKey="orders_per_hour" name="Orders per hour" fill="url(#g-green)" radius={[6, 6, 0, 0]} maxBarSize={48} />
       </BarChart>
     );
     columns = [
@@ -227,11 +230,12 @@ export default function Reports() {
     kpis = <><Kpi label="Trips" value={rows.reduce((s, r) => s + (r.trips as number), 0).toLocaleString('en-IN')} /><Kpi label="Avg trip" value={(rows.reduce((s, r) => s + (r.avg_trip_min as number) * (r.trips as number), 0) / Math.max(1, rows.reduce((s, r) => s + (r.trips as number), 0))).toFixed(1)} unit="min" foot="Target 6–8 min" /><Kpi label="COD collected" value={inrShort(rows.reduce((s, r) => s + (r.cod_collected as number), 0))} /><Kpi label="Active riders" value={rows.length} /></>;
     chart = (
       <BarChart data={rows.slice(0, 14)} margin={{ top: 8, right: 8, left: -10, bottom: 0 }}>
+        <Gradients />
         <CartesianGrid {...GRID} />
         <XAxis dataKey="rider" tickFormatter={(v: string) => v.split(' ')[0]} {...AXIS} interval={0} />
         <YAxis {...AXIS} />
-        <Tooltip cursor={{ fill: 'rgba(15,107,67,0.06)' }} content={<ChartTip />} />
-        <Bar dataKey="trips" name="Trips" fill={SERIES[0]} radius={[4, 4, 0, 0]} maxBarSize={32} />
+        <Tooltip cursor={{ fill: 'rgba(15,107,67,0.05)', radius: 8 }} content={<ChartTip />} />
+        <Bar dataKey="trips" name="Trips" fill="url(#g-green)" radius={[6, 6, 0, 0]} maxBarSize={32} />
       </BarChart>
     );
     columns = [
@@ -255,12 +259,13 @@ export default function Reports() {
     kpis = <><Kpi label="Wastage value" value={inr(val)} tone="warn" /><Kpi label="Units written off" value={rows.reduce((s, r) => s + (r.units as number), 0)} /><Kpi label="Wastage % of sales" value={((val / Math.max(1, sales)) * 100).toFixed(2)} unit="%" foot="Fresh-produce benchmark: under 2%" /><Kpi label="Worst SKU" value={<span style={{ fontSize: 18 }}>{(rows[0]?.name as string) ?? '–'}</span>} /></>;
     chart = (
       <BarChart data={chartRows} margin={{ top: 8, right: 8, left: 0, bottom: 0 }}>
+        <Gradients />
         <CartesianGrid {...GRID} />
         <XAxis dataKey="day" tickFormatter={shortDay} {...AXIS} />
         <YAxis tickFormatter={(v) => inrShort(v)} {...AXIS} width={56} />
-        <Tooltip cursor={{ fill: 'rgba(15,107,67,0.06)' }} content={<ChartTip fmt={(v) => inr(v)} />} labelFormatter={(l) => shortDay(String(l))} />
-        <Bar dataKey="EXPIRED" name="Expired" stackId="w" fill={SERIES[0]} stroke="#fff" strokeWidth={2} maxBarSize={36} />
-        <Bar dataKey="DAMAGED" name="Damaged" stackId="w" fill={SERIES[1]} stroke="#fff" strokeWidth={2} radius={[4, 4, 0, 0]} maxBarSize={36} />
+        <Tooltip cursor={{ fill: 'rgba(15,107,67,0.05)', radius: 8 }} content={<ChartTip fmt={(v) => inr(v)} />} labelFormatter={(l) => shortDay(String(l))} />
+        <Bar dataKey="EXPIRED" name="Expired" stackId="w" fill="url(#g-green)" stroke="#fff" strokeWidth={2} maxBarSize={36} />
+        <Bar dataKey="DAMAGED" name="Damaged" stackId="w" fill="url(#g-orange)" stroke="#fff" strokeWidth={2} radius={[6, 6, 0, 0]} maxBarSize={36} />
       </BarChart>
     );
     columns = [
@@ -279,11 +284,12 @@ export default function Reports() {
     kpis = <><Kpi label="Cancelled" value={total} /><Kpi label="Cancellation rate" value={((total / Math.max(1, ord)) * 100).toFixed(1)} unit="%" tone={total / Math.max(1, ord) > 0.04 ? 'warn' : undefined} /><Kpi label="Top reason" value={<span style={{ fontSize: 18 }}>{(rows[0]?.reason as string) ?? '–'}</span>} /><Kpi label="Payment failures" value={(agg['Payment failed']?.count ?? 0)} /></>;
     chart = (
       <BarChart data={rows} layout="vertical" margin={{ top: 4, right: 16, left: 8, bottom: 0 }}>
+        <Gradients />
         <CartesianGrid {...GRID} horizontal={false} vertical />
         <XAxis type="number" {...AXIS} allowDecimals={false} />
         <YAxis type="category" dataKey="reason" width={200} {...AXIS} />
-        <Tooltip cursor={{ fill: 'rgba(15,107,67,0.06)' }} content={<ChartTip />} />
-        <Bar dataKey="count" name="Cancelled orders" fill={SERIES[0]} radius={[0, 4, 4, 0]} maxBarSize={20} />
+        <Tooltip cursor={{ fill: 'rgba(15,107,67,0.05)', radius: 8 }} content={<ChartTip />} />
+        <Bar dataKey="count" name="Cancelled orders" fill="url(#g-green)" radius={[0, 6, 6, 0]} maxBarSize={20} />
       </BarChart>
     );
     columns = [
@@ -304,11 +310,12 @@ export default function Reports() {
     kpis = <><Kpi label="Refunded" value={inr(total)} /><Kpi label="Refunds" value={all.length} /><Kpi label="% of GMV" value={((total / Math.max(1, days.reduce((s, d) => s + d.gmv, 0))) * 100).toFixed(2)} unit="%" /><Kpi label="Top reason" value={<span style={{ fontSize: 16 }}>{topReason?.[0] ?? '–'}</span>} /></>;
     chart = (
       <BarChart data={chartRows} margin={{ top: 8, right: 8, left: 0, bottom: 0 }}>
+        <Gradients />
         <CartesianGrid {...GRID} />
         <XAxis dataKey="day" tickFormatter={shortDay} {...AXIS} />
         <YAxis tickFormatter={(v) => inrShort(v)} {...AXIS} width={56} />
-        <Tooltip cursor={{ fill: 'rgba(15,107,67,0.06)' }} content={<ChartTip fmt={(v) => inr(v)} />} labelFormatter={(l) => shortDay(String(l))} />
-        <Bar dataKey="amount" name="Refunded" fill={SERIES[0]} radius={[4, 4, 0, 0]} maxBarSize={36} />
+        <Tooltip cursor={{ fill: 'rgba(15,107,67,0.05)', radius: 8 }} content={<ChartTip fmt={(v) => inr(v)} />} labelFormatter={(l) => shortDay(String(l))} />
+        <Bar dataKey="amount" name="Refunded" fill="url(#g-green)" radius={[6, 6, 0, 0]} maxBarSize={36} />
       </BarChart>
     );
     columns = [
@@ -330,7 +337,6 @@ export default function Reports() {
     <div>
       <PageHeader
         title="Reports"
-        sub="Every report covers the selected date range. Today’s figures are live."
         actions={
           <>
             <DatePicker.RangePicker

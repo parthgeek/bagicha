@@ -17,8 +17,7 @@ export default function Catalog() {
   return (
     <div>
       <PageHeader
-        title="Catalog & pricing"
-        sub="Products shown in the customer app, their pack sizes, prices and farm source."
+        title="Products & prices"
         actions={<Button type="primary" icon={<PlusOutlined />} onClick={() => setEdit({})}>Add product</Button>}
       />
       <div className="panel tight">

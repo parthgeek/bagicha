@@ -8,7 +8,6 @@ import { can } from '@/lib/rbac';
 import { circlePolygon, pointInPolygon, polygonAreaKm2 } from '@/lib/geo';
 import { computeBill } from '@/lib/biz';
 import { ago, inr, time } from '@/lib/format';
-import { STORE } from '@/mock/data';
 import type { Pt, StoreSettings } from '@/lib/types';
 import { PageHeader, Panel, useNow, useRole } from '@/components/ui';
 import StoreMap from '@/components/StoreMap';
@@ -37,7 +36,7 @@ export default function Settings() {
 
   return (
     <div>
-      <PageHeader title="Store & delivery zone" sub={`${STORE.name} · ${STORE.address}`} />
+      <PageHeader title="Store setup" />
 
       <div className={`pause-card ${settings.paused ? 'on' : ''}`}>
         {settings.paused ? <PauseCircleFilled style={{ fontSize: 40, color: 'var(--tomato)' }} /> : <PlayCircleFilled style={{ fontSize: 40, color: 'var(--g700)' }} />}

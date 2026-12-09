@@ -31,7 +31,7 @@ export default function Payments() {
   const initial = params.get('tab') ?? (role === 'ops' ? 'refunds' : 'payments');
   return (
     <div>
-      <PageHeader title="Payments & refunds" sub="Gateway payments, refunds and cash collected by riders." />
+      <PageHeader title="Payments & refunds" />
       <div className="panel tight">
         <Tabs defaultActiveKey={tabs.some((t) => t.key === initial) ? initial : tabs[0].key} tabBarStyle={{ padding: '0 18px', marginBottom: 0 }} items={tabs} />
       </div>

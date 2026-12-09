@@ -41,7 +41,7 @@ export default function Customers() {
 
   return (
     <div>
-      <PageHeader title="Customers" sub="Everyone who has ordered from the Baner store." />
+      <PageHeader title="Customers" />
       <div className="grid4 mb16">
         <Kpi label="Customers" value={customers.length} foot="With at least one order" />
         <Kpi label="New in 30 days" value={newM} />

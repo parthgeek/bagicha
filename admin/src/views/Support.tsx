@@ -49,7 +49,7 @@ export default function Support() {
 
   return (
     <div>
-      <PageHeader title="Support inbox" sub="Customer chats from the app, linked to their orders." />
+      <PageHeader title="Support inbox" />
       <div className="inbox">
         <div className="inbox-list">
           <div style={{ padding: 12, borderBottom: '1px solid var(--line)', position: 'sticky', top: 0, background: '#fff', zIndex: 1 }}>

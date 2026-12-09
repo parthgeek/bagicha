@@ -44,8 +44,7 @@ export default function Dispatch() {
   return (
     <div>
       <PageHeader
-        title="Dispatch & riders"
-        sub="Packed orders go to the rider at the front of the FIFO queue. A rider has 30 seconds to accept before the order moves to the next one."
+        title="Riders & dispatch"
         actions={
           <div className="chip" style={{ padding: '6px 12px' }}>
             <ThunderboltOutlined style={{ color: 'var(--g700)' }} />

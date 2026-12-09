@@ -11,7 +11,7 @@ import { Badge, PageHeader, useNow } from '@/components/ui';
 export default function Offers() {
   return (
     <div>
-      <PageHeader title="Offers & banners" sub="Coupons and the home-screen banners in the customer app." />
+      <PageHeader title="Offers & banners" />
       <div className="panel tight">
         <Tabs tabBarStyle={{ padding: '0 18px', marginBottom: 0 }} items={[{ key: 'c', label: 'Coupons', children: <Coupons /> }, { key: 'b', label: 'Home banners', children: <Banners /> }]} />
       </div>

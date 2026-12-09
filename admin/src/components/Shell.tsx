@@ -2,65 +2,29 @@
 import { useEffect, useMemo, useState, type ReactNode } from 'react';
 import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
-import { App, Badge as AntBadge, Button, Dropdown, Input, Popover, Segmented, Select, Switch, Tooltip } from 'antd';
+import { motion } from 'motion/react';
+import { App, Badge as AntBadge, Button, Dropdown, Input, Popover, Segmented, Switch, Tooltip, Tour, type TourProps } from 'antd';
 import {
-  AppstoreOutlined, BarChartOutlined, BellOutlined, CarOutlined, CustomerServiceOutlined, DatabaseOutlined, DownOutlined,
-  ExperimentOutlined, GiftOutlined, InboxOutlined, LogoutOutlined, MenuFoldOutlined, MenuUnfoldOutlined, MutedOutlined,
-  PlusOutlined, ProfileOutlined, SettingOutlined, ShopOutlined, SoundOutlined, TagsOutlined, TeamOutlined, UserOutlined,
-  WalletOutlined, WarningOutlined, ClockCircleOutlined, DollarOutlined, ThunderboltOutlined,
+  BellOutlined, CarOutlined, ClockCircleOutlined, CustomerServiceOutlined, DatabaseOutlined, DollarOutlined, DownOutlined,
+  LogoutOutlined, MenuFoldOutlined, MenuUnfoldOutlined, MutedOutlined, PlusOutlined, QuestionCircleOutlined, SearchOutlined,
+  SoundOutlined, ThunderboltOutlined, WalletOutlined, WarningOutlined, ExperimentOutlined, EyeOutlined, ReloadOutlined,
 } from '@ant-design/icons';
 import { useStore } from '@/lib/store';
 import { useUi } from '@/lib/ui-store';
 import { ACCESS, ROLE_HOME, ROLE_LABEL, can, navKeyFor, type NavKey } from '@/lib/rbac';
+import { NAV_GROUPS, NAV_META } from '@/lib/nav';
 import { ago, time } from '@/lib/format';
 import { bus } from '@/lib/bus';
 import { chime } from '@/lib/sound';
 import { DEMO_USERS, STORES } from '@/mock/data';
 import type { Role } from '@/lib/types';
-import { BrandMark, Avatar } from './ui';
+import { Art, Avatar, BrandMark } from './ui';
 import OrderDrawer from './OrderDrawer';
 import CustomerDrawer from './CustomerDrawer';
+import CommandPalette from './CommandPalette';
+import GuideDrawer from './GuideDrawer';
 
-const NAV: { group: string; items: { key: NavKey; label: string; icon: ReactNode }[] }[] = [
-  {
-    group: 'Operations',
-    items: [
-      { key: 'dashboard', label: 'Live dashboard', icon: <AppstoreOutlined /> },
-      { key: 'orders', label: 'Orders', icon: <ProfileOutlined /> },
-      { key: 'packing', label: 'Packing station', icon: <InboxOutlined /> },
-      { key: 'dispatch', label: 'Dispatch & riders', icon: <CarOutlined /> },
-      { key: 'inventory', label: 'Inventory', icon: <DatabaseOutlined /> },
-    ],
-  },
-  {
-    group: 'Catalog & growth',
-    items: [
-      { key: 'catalog', label: 'Catalog & pricing', icon: <TagsOutlined /> },
-      { key: 'offers', label: 'Offers & banners', icon: <GiftOutlined /> },
-    ],
-  },
-  {
-    group: 'Customers',
-    items: [
-      { key: 'customers', label: 'Customers', icon: <UserOutlined /> },
-      { key: 'support', label: 'Support inbox', icon: <CustomerServiceOutlined /> },
-    ],
-  },
-  {
-    group: 'Money',
-    items: [
-      { key: 'payments', label: 'Payments & refunds', icon: <WalletOutlined /> },
-      { key: 'reports', label: 'Reports', icon: <BarChartOutlined /> },
-    ],
-  },
-  {
-    group: 'Admin',
-    items: [
-      { key: 'settings', label: 'Store & zone', icon: <SettingOutlined /> },
-      { key: 'team', label: 'Team & roles', icon: <TeamOutlined /> },
-    ],
-  },
-];
+const TOUR_KEY = 'bagicha-tour-v2';
 
 export default function Shell({ children }: { children: ReactNode }) {
   const booted = useStore((s) => s.booted);
@@ -76,7 +40,7 @@ export default function Shell({ children }: { children: ReactNode }) {
   if (!booted || !session) {
     return (
       <div className="boot">
-        <div className="mark"><BrandMark size={48} /></div>
+        <div className="mark"><BrandMark size={52} /></div>
       </div>
     );
   }
@@ -87,15 +51,26 @@ export default function Shell({ children }: { children: ReactNode }) {
 
   return (
     <div className={`shell ${collapsed ? 'collapsed' : ''} ${bare ? 'bare' : ''}`}>
+      <a href="#content" className="skip-link">Skip to content</a>
       {!bare && <Sidebar role={role} active={key} />}
       <div className="main">
-        <TopBar role={role} bare={bare} />
-        <main className="content">
+        <TopBar role={role} bare={bare} active={key} />
+        <motion.main
+          id="content"
+          key={pathname}
+          className="content"
+          initial={{ opacity: 0, y: 10 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ duration: 0.4, ease: [0.22, 1, 0.36, 1] }}
+        >
           {allowed ? children : <NoAccess role={role} />}
-        </main>
+        </motion.main>
       </div>
       <OrderDrawer />
       <CustomerDrawer />
+      <CommandPalette role={role} />
+      <GuideDrawer role={role} />
+      <WelcomeTour role={role} bare={bare} />
       <BusListener role={role} />
       <SimFab />
     </div>
@@ -104,23 +79,20 @@ export default function Shell({ children }: { children: ReactNode }) {
 
 function NoAccess({ role }: { role: Role }) {
   return (
-    <div className="panel" style={{ maxWidth: 520, margin: '60px auto', textAlign: 'center', padding: 36 }}>
+    <div className="panel" style={{ maxWidth: 520, margin: '60px auto', textAlign: 'center', padding: 40 }}>
       <WarningOutlined style={{ fontSize: 30, color: 'var(--amber)' }} />
-      <h2 style={{ fontFamily: 'var(--serif)', margin: '12px 0 6px' }}>Not available for {ROLE_LABEL[role]}</h2>
-      <p className="muted">This screen is hidden for your role. Switch role from the top bar to demo it.</p>
+      <h2 style={{ fontFamily: 'var(--serif)', margin: '12px 0 6px', fontWeight: 600 }}>Not available for {ROLE_LABEL[role]}</h2>
+      <p className="muted">Your role doesn’t include this screen. In the demo you can switch role from the top bar.</p>
       <Link href={ROLE_HOME[role]}><Button type="primary">Go to my home screen</Button></Link>
     </div>
   );
 }
 
-function Sidebar({ role, active }: { role: Role; active?: NavKey }) {
-  const collapsed = useUi((s) => s.collapsed);
-  const setCollapsed = useUi((s) => s.setCollapsed);
+function useNavCounts() {
   const orders = useStore((s) => s.orders);
   const tickets = useStore((s) => s.tickets);
   const refunds = useStore((s) => s.refunds);
-  const paused = useStore((s) => s.settings.paused);
-  const counts = useMemo(() => {
+  return useMemo(() => {
     const act = orders.filter((o) => ['CONFIRMED', 'PICKING', 'PACKED', 'OUT_FOR_DELIVERY', 'PAYMENT_PENDING'].includes(o.state));
     return {
       orders: { n: act.length, hot: act.some((o) => o.flags.late) },
@@ -130,67 +102,88 @@ function Sidebar({ role, active }: { role: Role; active?: NavKey }) {
       payments: { n: refunds.filter((r) => r.status === 'PENDING_APPROVAL').length, hot: refunds.some((r) => r.status === 'PENDING_APPROVAL') },
     } as Partial<Record<NavKey, { n: number; hot: boolean }>>;
   }, [orders, tickets, refunds]);
+}
+
+function Sidebar({ role, active }: { role: Role; active?: NavKey }) {
+  const collapsed = useUi((s) => s.collapsed);
+  const setCollapsed = useUi((s) => s.setCollapsed);
+  const setGuide = useUi((s) => s.setGuide);
+  const settings = useStore((s) => s.settings);
+  const counts = useNavCounts();
 
   return (
-    <aside className="sidebar">
+    <aside className="sidebar" aria-label="Main navigation">
       <div className="brand">
         <BrandMark />
         <div className="brand-text">
           <div className="brand-name">Bagicha</div>
-          <div className="brand-sub">Store Ops</div>
+          <div className="brand-sub">Store Ops 2.0</div>
         </div>
       </div>
-      <div className="side-store">
-        <div className="row-sb">
-          <span style={{ color: '#fff', fontWeight: 600 }}>Baner dark store</span>
-          <span className="badge" style={{ background: paused ? 'var(--tomato)' : 'rgba(214,243,107,0.18)', color: paused ? '#fff' : 'var(--lime)', fontSize: 10.5 }}>
-            {paused ? 'PAUSED' : 'LIVE'}
-          </span>
+      <Tooltip title={collapsed ? `Baner store · ${settings.paused ? 'paused' : 'live'}` : ''} placement="right">
+        <div className={`side-store ${settings.paused ? 'paused' : ''}`}>
+          <span className="pulse" />
+          <div className="side-label grow">
+            <div style={{ color: '#fff', fontWeight: 600, fontSize: 12.5 }}>Baner dark store</div>
+            <div style={{ opacity: 0.55, marginTop: 1 }}>
+              {settings.paused ? 'Paused · not taking orders' : `Live · ${settings.etaMin + settings.etaBoost} min ETA`}
+            </div>
+          </div>
         </div>
-        <div style={{ opacity: 0.6, marginTop: 2 }}>06:00 – 23:00 · 2–3 km zone</div>
-      </div>
+      </Tooltip>
       <nav className="side-nav">
-        {NAV.map((g) => {
-          const items = g.items.filter((i) => ACCESS[i.key].includes(role));
+        {NAV_GROUPS.map((g) => {
+          const items = g.items.filter((k) => ACCESS[k].includes(role));
           if (!items.length) return null;
           return (
             <div key={g.group}>
               <div className="side-group">{g.group}</div>
-              {items.map((i) => {
-                const c = counts[i.key];
+              {items.map((k) => {
+                const m = NAV_META[k];
+                const c = counts[k];
+                const on = active === k;
                 const link = (
-                  <Link key={i.key} href={`/${i.key}`} className={`side-item ${active === i.key ? 'on' : ''}`}>
-                    <span className="ic">{i.icon}</span>
-                    <span className="side-label">{i.label}</span>
+                  <Link key={k} href={`/${k}`} className={`side-item ${on ? 'on' : ''}`} aria-current={on ? 'page' : undefined}>
+                    {on && <motion.span layoutId="nav-on" className="on-bg" transition={{ type: 'spring', stiffness: 420, damping: 34 }} />}
+                    <Art name={m.art} size={32} />
+                    <span className="side-label">{m.label}</span>
                     {c && c.n > 0 && <span className={`count ${c.hot ? 'hot' : ''}`}>{c.n}</span>}
                   </Link>
                 );
-                return collapsed ? <Tooltip key={i.key} title={i.label} placement="right">{link}</Tooltip> : link;
+                return collapsed ? <Tooltip key={k} title={m.label} placement="right">{link}</Tooltip> : link;
               })}
             </div>
           );
         })}
       </nav>
       <div className="side-foot">
-        <button className="side-collapse" onClick={() => setCollapsed(!collapsed)} aria-label="Collapse sidebar">
+        <button className="side-help" onClick={() => setGuide(true)} data-tour="help">
+          <QuestionCircleOutlined style={{ color: 'var(--lime)', fontSize: 15 }} />
+          <span>Help for this page</span>
+        </button>
+        <button className="side-collapse" onClick={() => setCollapsed(!collapsed)} aria-label={collapsed ? 'Expand sidebar' : 'Collapse sidebar'}>
           {collapsed ? <MenuUnfoldOutlined /> : <MenuFoldOutlined />}
         </button>
-        {!collapsed && <span style={{ fontSize: 11.5, opacity: 0.55 }}>Prototype · mock data</span>}
       </div>
     </aside>
   );
 }
 
-function TopBar({ role, bare }: { role: Role; bare: boolean }) {
+function TopBar({ role, bare, active }: { role: Role; bare: boolean; active?: NavKey }) {
   const now = useStore((s) => s.now);
   const session = useStore((s) => s.session)!;
   const login = useStore((s) => s.login);
   const logout = useStore((s) => s.logout);
   const sim = useStore((s) => s.sim);
   const setSim = useStore((s) => s.setSim);
+  const setPalette = useUi((s) => s.setPalette);
+  const setTour = useUi((s) => s.setTour);
   const router = useRouter();
   const pathname = usePathname();
   const { message } = App.useApp();
+  const meta = active ? NAV_META[active] : undefined;
+  const [mac, setMac] = useState(true);
+  useEffect(() => setMac(/Mac|iPhone|iPad/.test(navigator.platform)), []);
 
   const switchRole = (r: Role) => {
     login(r);
@@ -201,60 +194,64 @@ function TopBar({ role, bare }: { role: Role; bare: boolean }) {
 
   return (
     <header className="topbar">
-      {bare && (
-        <div className="brand" style={{ marginRight: 8 }}>
-          <BrandMark size={32} />
+      {bare ? (
+        <div className="brand" style={{ marginRight: 6 }}>
+          <BrandMark size={34} />
           <div>
             <div className="brand-name" style={{ fontSize: 18 }}>Bagicha</div>
             <div className="brand-sub">Packing station</div>
           </div>
         </div>
-      )}
-      <Select
-        value={STORES[0].id}
-        style={{ width: 250 }}
-        options={STORES.map((s) => ({ value: s.id, label: <span><ShopOutlined style={{ color: 'var(--g700)', marginRight: 8 }} />{s.name}, {s.area}</span> }))}
-        popupRender={(menu) => (
-          <>
-            {menu}
-            <div style={{ borderTop: '1px solid var(--line)', padding: 8 }}>
-              <Button type="text" block icon={<PlusOutlined />} style={{ justifyContent: 'flex-start' }} onClick={() => message.info('Multi-store onboarding is on the roadmap. All data is already keyed by store ID.')}>
-                Add another store
-              </Button>
+      ) : (
+        meta && (
+          <div className="crumb">
+            <Art name={meta.art} size={30} />
+            <div style={{ minWidth: 0 }}>
+              <b>{meta.title}</b>
+              <small>{STORES[0].name}</small>
             </div>
-          </>
-        )}
-      />
-      <StatusPill role={role} />
+          </div>
+        )
+      )}
+      <div className="sep" />
+      <button className="search-pill" onClick={() => setPalette(true)} data-tour="search" aria-label="Search and commands">
+        <SearchOutlined />
+        <span>Search orders, customers, pages…</span>
+        <kbd>{mac ? '⌘' : 'Ctrl'} K</kbd>
+      </button>
       <div className="grow" />
+      <StatusPill role={role} />
       <div className="clock">
         {time(now, true)}
         <small>{sim.speed > 1 ? `Simulated ×${sim.speed}` : new Date(now).toLocaleDateString('en-IN', { weekday: 'short', day: 'numeric', month: 'short' })}</small>
       </div>
       <div className="sep" />
       <Tooltip title={sim.sound ? 'New-order sound on' : 'New-order sound off'}>
-        <button className="icon-btn" onClick={() => setSim({ sound: !sim.sound })}>{sim.sound ? <SoundOutlined /> : <MutedOutlined />}</button>
+        <button className="icon-btn" onClick={() => setSim({ sound: !sim.sound })} aria-label="Toggle sound">{sim.sound ? <SoundOutlined /> : <MutedOutlined />}</button>
       </Tooltip>
       <Bell role={role} />
-      <div className="sep" />
-      <Tooltip title="Prototype only: switch role to demo each view">
-        <Select<Role>
-          value={role}
-          onChange={switchRole}
-          style={{ width: 186 }}
-          prefix={<span className="xs muted sb">View as</span>}
-          options={(Object.keys(ROLE_LABEL) as Role[]).map((r) => ({ value: r, label: ROLE_LABEL[r] }))}
-        />
-      </Tooltip>
       <Dropdown
         trigger={['click']}
         menu={{
           items: [
-            { key: 'who', label: <div><b>{session.name}</b><div className="muted small">{session.email}</div></div>, disabled: true },
+            { key: 'h', type: 'group', label: 'Prototype: view the panel as…', children: (Object.keys(ROLE_LABEL) as Role[]).map((r) => ({ key: r, label: <span>{ROLE_LABEL[r]} <span className="muted xs">· {DEMO_USERS[r].name}</span></span>, disabled: r === role })) },
+          ],
+          onClick: ({ key }) => switchRole(key as Role),
+        }}
+      >
+        <button className="role-pill" data-tour="role"><EyeOutlined /> {ROLE_LABEL[role]} <DownOutlined style={{ fontSize: 9 }} /></button>
+      </Dropdown>
+      <Dropdown
+        trigger={['click']}
+        menu={{
+          items: [
+            { key: 'who', label: <div style={{ padding: '2px 0' }}><b>{session.name}</b><div className="muted small">{session.email}</div></div>, disabled: true },
             { type: 'divider' },
+            { key: 'tour', icon: <QuestionCircleOutlined />, label: 'Take the tour again' },
             { key: 'logout', icon: <LogoutOutlined />, label: 'Log out', danger: true },
           ],
           onClick: ({ key }) => {
+            if (key === 'tour') setTour(true);
             if (key === 'logout') {
               logout();
               router.replace('/login');
@@ -262,12 +259,8 @@ function TopBar({ role, bare }: { role: Role; bare: boolean }) {
           },
         }}
       >
-        <div className="user-btn">
+        <div className="user-btn" role="button" tabIndex={0} aria-label="Account menu">
           <Avatar name={session.name} />
-          <div style={{ lineHeight: 1.2 }}>
-            <div className="sb" style={{ fontSize: 13 }}>{session.name}</div>
-            <div className="muted xs">{ROLE_LABEL[role]}</div>
-          </div>
           <DownOutlined style={{ fontSize: 10, color: 'var(--muted)' }} />
         </div>
       </Dropdown>
@@ -286,22 +279,23 @@ function StatusPill({ role }: { role: Role }) {
   const eta = settings.etaMin + settings.etaBoost;
 
   const content = (
-    <div style={{ width: 300 }}>
+    <div style={{ width: 310, padding: 4 }}>
       {settings.paused ? (
         <>
-          <div className="b" style={{ color: 'var(--tomato-ink)' }}>New orders are paused</div>
+          <div className="b" style={{ color: 'var(--tomato-ink)', fontSize: 15 }}>New orders are paused</div>
           <div className="muted small mt4">Since {time(settings.pausedAt ?? now)} ({ago(settings.pausedAt ?? now, now)}){settings.pauseReason ? ` · ${settings.pauseReason}` : ''}. The customer app shows “Store is busy, back soon”.</div>
-          {allowed && <Button type="primary" block className="mt12" onClick={() => { setPaused(false); setOpen(false); }}>Resume taking orders</Button>}
+          {allowed && <Button type="primary" block size="large" className="mt16" onClick={() => { setPaused(false); setOpen(false); }}>Resume taking orders</Button>}
         </>
       ) : (
         <>
-          <div className="b" style={{ color: 'var(--g700)' }}>Accepting orders</div>
-          <div className="muted small mt4">Promised ETA shown in app: <b>{eta} min</b>{settings.etaBoost ? ` (raised by ${settings.etaBoost})` : ''}</div>
+          <div className="b" style={{ color: 'var(--g700)', fontSize: 15 }}>Taking orders</div>
+          <div className="muted small mt4">Customers see <b>{eta} min</b> delivery{settings.etaBoost ? ` (raised by ${settings.etaBoost})` : ''}.</div>
           {allowed && (
             <>
-              <div className="small sb mt12 mb8">Raise shown ETA</div>
+              <div className="small sb mt16 mb8">Busy? Raise the ETA customers see</div>
               <Segmented block value={settings.etaBoost} onChange={(v) => updateSettings({ etaBoost: Number(v) })} options={[{ label: '+0', value: 0 }, { label: '+5', value: 5 }, { label: '+10', value: 10 }, { label: '+15', value: 15 }]} />
-              <Input className="mt12" placeholder="Reason (optional), e.g. rider shortage" value={reason} onChange={(e) => setReason(e.target.value)} />
+              <div className="small sb mt16 mb8">Overloaded? Stop new orders</div>
+              <Input placeholder="Reason (optional), e.g. rider shortage" value={reason} onChange={(e) => setReason(e.target.value)} />
               <Button danger type="primary" block className="mt8" onClick={() => { setPaused(true, reason || undefined); setReason(''); setOpen(false); }}>Pause new orders</Button>
             </>
           )}
@@ -310,11 +304,11 @@ function StatusPill({ role }: { role: Role }) {
     </div>
   );
   return (
-    <Popover content={content} trigger="click" open={open} onOpenChange={setOpen} placement="bottomLeft">
-      <span className={`status-pill ${settings.paused ? 'paused' : 'live'}`}>
+    <Popover content={content} trigger="click" open={open} onOpenChange={setOpen} placement="bottomRight">
+      <span className={`status-pill ${settings.paused ? 'paused' : 'live'}`} data-tour="status" role="button" tabIndex={0}>
         <span className="dot" />
         {settings.paused ? 'Paused' : 'Store live'}
-        <span style={{ fontWeight: 600, opacity: 0.75 }}>· ETA {eta}m</span>
+        <span style={{ fontWeight: 500, opacity: 0.75 }}>· {eta} min</span>
       </span>
     </Popover>
   );
@@ -346,20 +340,20 @@ function Bell({ role }: { role: Role }) {
       trigger="click"
       placement="bottomRight"
       content={
-        <div style={{ width: 360 }}>
-          <div className="row-sb mb8">
-            <b>Notifications</b>
+        <div style={{ width: 380 }}>
+          <div className="row-sb mb12">
+            <b style={{ fontSize: 15 }}>Notifications</b>
             <Button size="small" type="link" onClick={markAllRead} disabled={!unread}>Mark all read</Button>
           </div>
-          <div style={{ maxHeight: 420, overflowY: 'auto' }}>
-            {list.length === 0 && <div className="empty">You are all caught up.</div>}
+          <div style={{ maxHeight: 440, overflowY: 'auto' }}>
+            {list.length === 0 && <div className="empty">You’re all caught up.</div>}
             {list.slice(0, 30).map((n) => {
               const ic = NOTIF_ICON[n.kind];
               return (
                 <div
                   key={n.id}
                   className={`alert-row ${ic.cls}`}
-                  style={{ background: n.read ? '#fff' : '#fbfdf0', marginBottom: 6 }}
+                  style={{ background: n.read ? '#fff' : '#fbfdf0' }}
                   onClick={() => {
                     markRead(n.id);
                     setOpen(false);
@@ -372,7 +366,7 @@ function Bell({ role }: { role: Role }) {
                     <div className="muted small">{n.body}</div>
                     <div className="muted xs mt4">{ago(n.at, now)}</div>
                   </div>
-                  {!n.read && <span style={{ width: 8, height: 8, borderRadius: 4, background: 'var(--g700)', flex: 'none', marginTop: 6 }} />}
+                  {!n.read && <span style={{ width: 8, height: 8, borderRadius: 4, background: 'var(--g600)', flex: 'none', marginTop: 6 }} />}
                 </div>
               );
             })}
@@ -380,13 +374,48 @@ function Bell({ role }: { role: Role }) {
         </div>
       }
     >
-      <button className="icon-btn" aria-label="Notifications">
+      <button className="icon-btn" aria-label={`Notifications, ${unread} unread`}>
         <AntBadge count={unread} size="small" offset={[4, -4]} color="#E4572E">
-          <BellOutlined style={{ fontSize: 16 }} />
+          <BellOutlined style={{ fontSize: 17 }} />
         </AntBadge>
       </button>
     </Popover>
   );
+}
+
+/** First visit: a short guided tour of the shell. Re-run it from the account menu. */
+function WelcomeTour({ role, bare }: { role: Role; bare: boolean }) {
+  const open = useUi((s) => s.tour);
+  const setTour = useUi((s) => s.setTour);
+  useEffect(() => {
+    if (typeof window === 'undefined') return;
+    if (!localStorage.getItem(TOUR_KEY)) {
+      const t = setTimeout(() => setTour(true), 900);
+      return () => clearTimeout(t);
+    }
+  }, [setTour]);
+  const close = () => {
+    localStorage.setItem(TOUR_KEY, '1');
+    setTour(false);
+  };
+  const q = (sel: string) => () => document.querySelector(sel) as HTMLElement;
+  const steps: TourProps['steps'] = [
+    {
+      title: `Welcome to Store Ops 2.0, ${DEMO_USERS[role].name}`,
+      description: 'Everything you need to run the Baner store in one place. This 30-second tour shows you where things are.',
+      cover: (
+        <div className="welcome-art">
+          {(['orders', 'packing', 'dispatch', 'inventory'] as const).map((a) => <Art key={a} name={a} size={64} />)}
+        </div>
+      ),
+    },
+    ...(!bare ? [{ title: 'Your screens', description: 'You only see the screens your role needs, grouped by job. Red numbers mean something is waiting.', target: q('.sidebar'), placement: 'right' as const }] : []),
+    { title: 'Find anything fast', description: 'Type an order ID, a customer’s name or what you want to do. Press ⌘K (Ctrl K) from anywhere.', target: q('[data-tour="search"]') },
+    ...(can(role, 'pause') ? [{ title: 'The store switch', description: 'Too busy? Raise the delivery time customers see, or pause new orders. One click.', target: q('[data-tour="status"]') }] : []),
+    { title: 'Stuck? Ask the page', description: 'Every page has “How this page works” under its title with simple steps.', target: q(bare ? '[data-tour="search"]' : '[data-tour="help"]') },
+    { title: 'Demo controls', description: 'The simulator creates orders and moves riders so the demo feels live. Speed it up or add an order here.', target: q('[data-tour="sim"]'), placement: 'topRight' as const },
+  ];
+  return <Tour open={open} onClose={close} onFinish={close} steps={steps} indicatorsRender={(cur, total) => <span className="xs muted">{cur + 1} / {total}</span>} />;
 }
 
 function BusListener({ role }: { role: Role }) {
@@ -404,7 +433,7 @@ function BusListener({ role }: { role: Role }) {
             title: <span className="b">New order {e.orderId}</span>,
             description: `${e.items} items · ₹${e.total} · ${e.area}`,
             duration: 5,
-            icon: <span className="brand-mark" style={{ width: 28, height: 28, borderRadius: 8 }}><ThunderboltOutlined style={{ color: 'var(--g900)' }} /></span>,
+            icon: <Art name="orders" size={34} />,
             actions: role === 'picker' ? undefined : (
               <Button size="small" type="primary" onClick={() => { openOrder(e.orderId); notification.destroy(e.orderId); }}>Open order</Button>
             ),
@@ -415,6 +444,7 @@ function BusListener({ role }: { role: Role }) {
           notification.info({
             title: `New support ticket ${e.ticketId}`,
             description: e.subject,
+            icon: <Art name="support" size={34} />,
             actions: <Button size="small" onClick={() => router.push(`/support?t=${e.ticketId}`)}>Open inbox</Button>,
           });
         }
@@ -434,13 +464,13 @@ function SimFab() {
   const content = (
     <div className="sim-card">
       <div className="row-sb">
-        <b>Live simulator</b>
-        <Switch size="small" checked={sim.running} onChange={(running) => setSim({ running })} />
+        <b style={{ fontSize: 15 }}>Live simulator</b>
+        <Switch checked={sim.running} onChange={(running) => setSim({ running })} />
       </div>
       <div className="muted small mt4">Drives the demo: new orders, ticking timers, background pickers and riders.</div>
-      <div className="small sb mt12 mb8">Clock speed</div>
+      <div className="small sb mt16 mb8">Clock speed</div>
       <Segmented block value={sim.speed} onChange={(v) => setSim({ speed: Number(v) })} options={[1, 2, 5, 10].map((v) => ({ label: `×${v}`, value: v }))} />
-      <div className="small sb mt12 mb8">New order every</div>
+      <div className="small sb mt16 mb8">New order every</div>
       <Segmented
         block
         value={freq}
@@ -448,23 +478,24 @@ function SimFab() {
         options={[{ label: '20–30s', value: '20-30' }, { label: '45–60s', value: '45-60' }, { label: '2m', value: '110-130' }, { label: 'Off', value: 'off' }]}
       />
       {paused && <div className="small mt8" style={{ color: 'var(--tomato-ink)' }}>Store is paused, so no new orders arrive.</div>}
-      <div className="row-sb mt12">
+      <div className="row-sb mt16">
         <div>
           <div className="small sb">Background staff</div>
           <div className="muted xs">Auto-pick and deliver orders you haven’t touched</div>
         </div>
         <Switch size="small" checked={sim.autoOps} onChange={(autoOps) => setSim({ autoOps })} />
       </div>
-      <Button type="primary" block className="mt16" icon={<PlusOutlined />} onClick={() => spawn()}>Create a new order now</Button>
-      <Button block className="mt8" onClick={() => useStore.getState().resetDemo()}>Reset demo data</Button>
+      <Button type="primary" block size="large" className="mt16" icon={<PlusOutlined />} onClick={() => spawn()}>Create a new order now</Button>
+      <Button block className="mt8" icon={<ReloadOutlined />} onClick={() => useStore.getState().resetDemo()}>Reset demo data</Button>
     </div>
   );
   return (
     <div className="sim-fab">
       <Popover content={content} trigger="click" placement="topRight">
-        <Button shape="round" size="large" icon={<ExperimentOutlined />} style={{ boxShadow: '0 10px 30px -10px rgba(10,58,40,.35)', background: 'var(--g900)', color: '#fff', borderColor: 'var(--g900)' }}>
-          Simulator {sim.running ? '' : '(paused)'}
-        </Button>
+        <button className="sim-btn" data-tour="sim" aria-label="Demo simulator">
+          <span className={`orb ${sim.running ? '' : 'off'}`}><span className={sim.running ? 'spin' : ''}><ExperimentOutlined /></span></span>
+          <span className="sim-label">Simulator{sim.running ? (sim.speed > 1 ? ` ×${sim.speed}` : '') : ' · paused'}</span>
+        </button>
       </Popover>
     </div>
   );

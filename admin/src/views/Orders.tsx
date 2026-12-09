@@ -13,12 +13,12 @@ import { urgency } from '@/lib/selectors';
 import type { Order, OrderState, PayMethod } from '@/lib/types';
 import { Badge, PageHeader, PayBadge, StateBadge, Thumbs, Timer, useNow, useRole, useSkuViews } from '@/components/ui';
 
-const LANES: { key: string; title: string; states: OrderState[]; sla: string }[] = [
-  { key: 'new', title: 'New', states: ['CREATED', 'PAYMENT_PENDING', 'CONFIRMED'], sla: 'assign < 1 min' },
-  { key: 'picking', title: 'Picking', states: ['PICKING'], sla: 'pack < 2 min' },
-  { key: 'packed', title: 'Packed', states: ['PACKED'], sla: 'rider < 90 s' },
-  { key: 'ofd', title: 'Out for delivery', states: ['OUT_FOR_DELIVERY'], sla: 'trip 6–8 min' },
-  { key: 'done', title: 'Delivered', states: ['DELIVERED'], sla: 'last 15' },
+const LANES: { key: string; title: string; states: OrderState[]; sla: string; color: string }[] = [
+  { key: 'new', title: 'New', states: ['CREATED', 'PAYMENT_PENDING', 'CONFIRMED'], sla: 'assign < 1 min', color: '#7FB0F0' },
+  { key: 'picking', title: 'Picking', states: ['PICKING'], sla: 'pack < 2 min', color: '#F7C55E' },
+  { key: 'packed', title: 'Packed', states: ['PACKED'], sla: 'rider < 90 s', color: '#B79CF0' },
+  { key: 'ofd', title: 'On the road', states: ['OUT_FOR_DELIVERY'], sla: 'trip 6–8 min', color: '#6FD3E0' },
+  { key: 'done', title: 'Delivered', states: ['DELIVERED'], sla: 'last 15', color: '#9BD86B' },
 ];
 
 export default function Orders() {
@@ -36,7 +36,6 @@ export default function Orders() {
     <div>
       <PageHeader
         title="Orders"
-        sub="Live board of every order in the store. Cards turn amber at 5 min left and red at 2 min."
         actions={
           <>
             <Input allowClear prefix={<SearchOutlined className="muted" />} placeholder="Order ID, customer, phone, area" style={{ width: 280 }} value={q} onChange={(e) => setQ(e.target.value)} />
@@ -86,13 +85,14 @@ function Board({ q }: { q: string }) {
       {lanes.map((l) => (
         <div key={l.key} className="lane">
           <div className="lane-h">
+            <span className="lane-dot" style={{ background: l.color }} />
             {l.title}
             <span className="cnt">{l.key === 'done' ? orders.filter((o) => o.state === 'DELIVERED').length : l.list.length}</span>
             <span className="sla">{l.sla}</span>
           </div>
           <div className="lane-body">
             {l.list.map((o) => <OrderCard key={o.id} o={o} now={now} />)}
-            {!l.list.length && <div className="empty" style={{ padding: 24 }}>No orders</div>}
+            {!l.list.length && <div className="empty" style={{ padding: '28px 12px' }}>Nothing here right now</div>}
           </div>
         </div>
       ))}

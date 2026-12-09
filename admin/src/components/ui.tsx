@@ -1,6 +1,17 @@
 'use client';
-import { useMemo, type ReactNode } from 'react';
+import { useEffect, useMemo, useRef, type ReactNode } from 'react';
+import { usePathname } from 'next/navigation';
+import { animate, motion, useMotionValue, useTransform } from 'motion/react';
+import { Area, AreaChart, ResponsiveContainer } from 'recharts';
+import {
+  AppstoreOutlined, ShoppingOutlined, InboxOutlined, CarOutlined, DatabaseOutlined, TagsOutlined, GiftOutlined, UserOutlined,
+  CustomerServiceOutlined, WalletOutlined, BarChartOutlined, ShopOutlined, TeamOutlined, QuestionCircleOutlined, CheckCircleOutlined,
+} from '@ant-design/icons';
 import { useStore } from '@/lib/store';
+import { useUi } from '@/lib/ui-store';
+import { navKeyFor } from '@/lib/rbac';
+import { NAV_META, type ArtName } from '@/lib/nav';
+import { ART_READY } from '@/lib/art';
 import { skuViews, stockMap, urgency, remainingMs } from '@/lib/selectors';
 import { STATE_LABEL, PAY_LABEL, clock, initials } from '@/lib/format';
 import type { Order, OrderState, PayMethod } from '@/lib/types';
@@ -36,14 +47,90 @@ export function BrandMark({ size = 36 }: { size?: number }) {
   );
 }
 
-export function PageHeader({ title, sub, actions }: { title: ReactNode; sub?: ReactNode; actions?: ReactNode }) {
+/** Generated 3D artwork (public/art/*.webp) with a crafted fallback tile while art is missing. */
+const ART_FALLBACK: Record<ArtName, ReactNode> = {
+  dashboard: <AppstoreOutlined />, orders: <ShoppingOutlined />, packing: <InboxOutlined />, dispatch: <CarOutlined />,
+  inventory: <DatabaseOutlined />, catalog: <TagsOutlined />, offers: <GiftOutlined />, customers: <UserOutlined />,
+  support: <CustomerServiceOutlined />, payments: <WalletOutlined />, reports: <BarChartOutlined />, settings: <ShopOutlined />,
+  team: <TeamOutlined />, sprout: <CheckCircleOutlined />,
+};
+
+export function Art({ name, size = 40, tile, className, alt }: { name: ArtName; size?: number; tile?: boolean; className?: string; alt?: string }) {
+  const ready = ART_READY.has(name);
   return (
-    <div className="page-h">
-      <div>
-        <h1>{title}</h1>
-        {sub && <p>{sub}</p>}
+    <span className={`art ${tile && ready ? 'tile' : ''} ${className ?? ''}`} style={{ width: size, height: size }} aria-hidden={alt ? undefined : true}>
+      {ready ? (
+        // eslint-disable-next-line @next/next/no-img-element
+        <img src={`/art/${name}.webp`} alt={alt ?? ''} draggable={false} />
+      ) : (
+        <span className="art-fallback" style={{ fontSize: size * 0.44 }}>{ART_FALLBACK[name]}</span>
+      )}
+    </span>
+  );
+}
+
+/** Page title with its 3D art and a "How this page works" link that opens the guide. */
+export function PageHeader({ title, sub, actions, art }: { title: ReactNode; sub?: ReactNode; actions?: ReactNode; art?: ArtName | false }) {
+  const pathname = usePathname();
+  const setGuide = useUi((s) => s.setGuide);
+  const key = navKeyFor(pathname);
+  const meta = key ? NAV_META[key] : undefined;
+  const artName = art === false ? undefined : art ?? meta?.art;
+  return (
+    <motion.div className="page-h" initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.45, ease: [0.22, 1, 0.36, 1] }}>
+      <div className="ph-main">
+        {artName && <Art name={artName} size={60} tile />}
+        <div style={{ minWidth: 0 }}>
+          <h1>{title}</h1>
+          {(sub || meta) && (
+            <p>
+              {sub ?? meta?.blurb}
+              {meta && (
+                <button className="help-link" onClick={() => setGuide(true)}>
+                  <QuestionCircleOutlined /> How this page works
+                </button>
+              )}
+            </p>
+          )}
+        </div>
       </div>
       {actions && <div className="row gap12 wrap">{actions}</div>}
+    </motion.div>
+  );
+}
+
+/** Number that glides to its new value instead of jumping. */
+export function AnimatedNumber({ value, format = (v) => Math.round(v).toLocaleString('en-IN') }: { value: number; format?: (v: number) => string }) {
+  const mv = useMotionValue(value);
+  const text = useTransform(mv, (v) => format(v));
+  const first = useRef(true);
+  useEffect(() => {
+    if (first.current) {
+      first.current = false;
+      mv.set(0);
+    }
+    const c = animate(mv, value, { duration: 0.9, ease: [0.22, 1, 0.36, 1] });
+    return () => c.stop();
+  }, [value, mv]);
+  return <motion.span>{text}</motion.span>;
+}
+
+/** Tiny area sparkline for stat tiles. */
+export function Spark({ data, color = '#0F6B43', id }: { data: number[]; color?: string; id: string }) {
+  const rows = data.map((v, i) => ({ i, v }));
+  return (
+    <div className="spark" aria-hidden>
+      <ResponsiveContainer>
+        <AreaChart data={rows} margin={{ top: 4, right: 0, bottom: 0, left: 0 }}>
+          <defs>
+            <linearGradient id={`sp-${id}`} x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0%" stopColor={color} stopOpacity={0.28} />
+              <stop offset="100%" stopColor={color} stopOpacity={0} />
+            </linearGradient>
+          </defs>
+          <Area type="monotone" dataKey="v" stroke={color} strokeWidth={2} fill={`url(#sp-${id})`} isAnimationActive={false} dot={false} />
+        </AreaChart>
+      </ResponsiveContainer>
     </div>
   );
 }
@@ -128,7 +215,7 @@ export function Avatar({ name, size, tint }: { name: string; size?: 'sm' | 'lg';
   );
 }
 
-export function Kpi({ label, value, unit, foot, icon, tone, flash }: { label: string; value: ReactNode; unit?: string; foot?: ReactNode; icon?: ReactNode; tone?: 'warn' | 'bad'; flash?: boolean }) {
+export function Kpi({ label, value, unit, foot, icon, tone, flash, spark, sparkColor }: { label: string; value: ReactNode; unit?: string; foot?: ReactNode; icon?: ReactNode; tone?: 'warn' | 'bad'; flash?: boolean; spark?: number[]; sparkColor?: string }) {
   return (
     <div className={`kpi ${tone ?? ''} ${flash ? 'flash' : ''}`}>
       <div className="lbl">
@@ -140,10 +227,16 @@ export function Kpi({ label, value, unit, foot, icon, tone, flash }: { label: st
         {unit && <small>{unit}</small>}
       </div>
       {foot && <div className="foot">{foot}</div>}
+      {spark && spark.length > 1 && <Spark data={spark} id={label.replace(/\W/g, '')} color={sparkColor} />}
     </div>
   );
 }
 
-export function Empty({ children }: { children: ReactNode }) {
-  return <div className="empty">{children}</div>;
+export function Empty({ children, art }: { children: ReactNode; art?: ArtName }) {
+  return (
+    <div className="empty">
+      {art && <div style={{ display: 'grid', placeItems: 'center', marginBottom: 8 }}><Art name={art} size={72} /></div>}
+      {children}
+    </div>
+  );
 }
