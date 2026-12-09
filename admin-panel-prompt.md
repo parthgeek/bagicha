@@ -1,4 +1,5 @@
-Build a clickable, high-fidelity prototype of the **admin web panel** for "Bagicha", a quick-commerce app (similar in model to Blinkit, Zepto and Swiggy Instamart) that sells homegrown organic vegetables, fruits and farm dairy from **one dark store**. The customer app UI is already done; this panel is what the store and operations team use to run the business: orders, packing, delivery, stock, catalog and reports.
+Build a clickable, high-fidelity prototype of the **admin web panel** for "Bagicha" at projects2, a quick-commerce app (similar in model to Blinkit, Zepto and Swiggy Instamart) that sells homegrown organic vegetables, fru
+its and farm dairy from **one dark store**. The customer app UI is already done; this panel is what the store and operations team use to run the business: orders, packing, delivery, stock, catalog and reports.
 
 Use the Blinkit-style operating model as the reference for *how it works*, but use our own brand, layout and visuals. Do not copy any other company's name, logo, screens or styling.
 

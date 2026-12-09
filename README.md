@@ -24,3 +24,6 @@ Outputs `bagicha-customer-app-walkthrough.mp4` (1920×1080, 30 fps) and per-scre
 - Walkthrough video: `docs/demo/bagicha-customer-app-walkthrough.mp4`
 - Screen stills: `docs/demo/screens/`
 - Admin panel brief (next phase): `admin-panel-prompt.md`
+
+## Admin panel
+The store-ops web panel prototype lives in [`admin/`](admin/README.md): `cd admin && npm install && npm run dev`, then open http://localhost:3100.
